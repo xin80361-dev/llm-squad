@@ -12,17 +12,25 @@ OpenAI, Grok...), each with its own key, quota and balance, llm-squad
 gives you one command to ask any of them, compare answers side by side,
 and check balances where the provider exposes them.
 
+## Install
+
+```bash
+pip install git+https://github.com/xin80361-dev/llm-squad.git
+# or, from a clone:
+pip install .
+```
+
 ## Quick start
 
 ```bash
 export DEEPSEEK_API_KEY=sk-...
 export GEMINI_API_KEY=AIza...
 
-python3 -m llm_squad list
-python3 -m llm_squad ask deepseek "用一句话解释什么是复利"
-python3 -m llm_squad ask gemini "Summarize the plot of Hamlet in one sentence"
-python3 -m llm_squad squad "写一首关于秋天的五言绝句" --providers gemini,deepseek,qwen
-python3 -m llm_squad balance deepseek
+llm-squad list
+llm-squad ask deepseek "用一句话解释什么是复利"
+llm-squad ask gemini "Summarize the plot of Hamlet in one sentence"
+llm-squad squad "写一首关于秋天的五言绝句" --providers gemini,deepseek,qwen
+llm-squad balance deepseek
 ```
 
 ## Providers
