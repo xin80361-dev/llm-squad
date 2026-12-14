@@ -3,9 +3,10 @@ import argparse
 import json
 import os
 import sys
+import time
 
 from . import __version__
-from .client import ProviderError, balance, chat
+from .client import ProviderError, balance, chat, squad
 from .providers import PROVIDERS
 
 
@@ -24,11 +25,18 @@ def main(argv=None):
     ask.add_argument("prompt")
     ask.add_argument("--model")
     ask.add_argument("--system", default="")
+    ask.add_argument("--retries", type=int, default=2,
+                     help="extra attempts on rate-limit/server/network errors")
 
-    squad = sub.add_parser("squad", help="ask several providers the same prompt")
-    squad.add_argument("prompt")
-    squad.add_argument("--providers", default="gemini,deepseek",
-                       help="comma-separated provider names")
+    sq = sub.add_parser("squad", help="ask several providers the same prompt, in parallel")
+    sq.add_argument("prompt")
+    sq.add_argument("--providers", default="gemini,deepseek",
+                    help="comma-separated provider names")
+    sq.add_argument("--system", default="")
+    sq.add_argument("--retries", type=int, default=2,
+                    help="extra attempts on rate-limit/server/network errors")
+    sq.add_argument("--serial", action="store_true",
+                    help="ask providers one by one instead of in parallel")
 
     bal = sub.add_parser("balance", help="check balance where supported")
     bal.add_argument("provider")
@@ -40,18 +48,21 @@ def main(argv=None):
                 state = "key set" if os.environ.get(p.env_key) else "no key"
                 print(f"{name:<10} {p.default_model:<22} {state}  ({p.env_key})")
         elif args.cmd == "ask":
-            print(chat(args.provider, args.prompt, model=args.model, system=args.system))
+            print(chat(args.provider, args.prompt, model=args.model,
+                       system=args.system, retries=args.retries))
         elif args.cmd == "squad":
-            for name in [n.strip() for n in args.providers.split(",") if n.strip()]:
-                print(f"=== {name} ===")
-                try:
-                    print(chat(name, args.prompt))
-                except ProviderError as e:
-                    print(f"[error] {e}")
+            names = [n.strip() for n in args.providers.split(",") if n.strip()]
+            start = time.monotonic()
+            results = squad(names, args.prompt, system=args.system,
+                            retries=args.retries, parallel=not args.serial)
+            for name, text, elapsed in results:
+                print(f"=== {name} ({elapsed:.1f}s) ===")
+                print(text)
                 print()
+            print(f"--- {len(results)} providers in {time.monotonic() - start:.1f}s ---")
         elif args.cmd == "balance":
             print(json.dumps(balance(args.provider), ensure_ascii=False, indent=2))
-    except ProviderError as e:
+    except (ProviderError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     return 0
