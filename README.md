@@ -33,6 +33,15 @@ llm-squad squad "写一首关于秋天的五言绝句" --providers gemini,deepse
 llm-squad balance deepseek
 ```
 
+`squad` asks every provider **in parallel** and prints each answer with
+how long that provider took, so comparing three models costs about the
+slowest one's time, not the sum. One provider failing (missing key, no
+balance) shows as `[error] ...` and never hides the other answers.
+Transient failures — rate limits (429), server errors, network drops —
+are retried automatically with backoff (`--retries N`, default 2);
+permanent errors like a bad key fail fast. Use `--serial` to ask
+providers one by one.
+
 ## Providers
 
 | Provider | Env var | Default model | Balance check |
@@ -58,6 +67,9 @@ python3 -m unittest discover -s tests
 llm-squad 是一个多模型 AI 调度小工具：一条命令把任务派给 Gemini、
 DeepSeek、通义千问、Kimi、智谱 GLM、OpenAI、Grok 等不同模型，
 可以单问、可以让多个模型同时回答对比、可以查支持的余额接口。
+`squad` 是并行问的，还会显示每个模型用了几秒；某一家失败只标
+`[error]`，不影响其他家的回答。限流、服务器错误、网络抖动会自动
+重试（`--retries` 可调），key 填错这类错误直接报错不重试。
 纯 Python 标准库，零依赖。API key 只从环境变量读取，不落盘。
 
 ## License
