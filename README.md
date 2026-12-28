@@ -53,8 +53,39 @@ providers one by one.
 | glm | `ZHIPU_API_KEY` | glm-4-flash | no |
 | openai | `OPENAI_API_KEY` | gpt-4o-mini | no |
 | grok | `XAI_API_KEY` | grok-3-mini | no |
+| doubao | `ARK_API_KEY` | doubao-seed-1-6-251015 | no |
 
 Keys are read from environment variables only and never stored.
+
+Doubao goes through Volcengine Ark. Ark model IDs are versioned and
+many accounts call an inference-endpoint ID (`ep-...`) instead, so if
+the default model is not enabled on your account, pass
+`--model ep-...` or set it once in the config file below.
+
+## Config file (optional)
+
+`~/.config/llm-squad/config.json` (or `--config PATH` /
+`LLM_SQUAD_CONFIG`) sets your default squad lineup, per-provider model
+overrides, and custom OpenAI-compatible providers — see
+`examples/config.example.json`:
+
+```json
+{
+  "default_providers": ["gemini", "deepseek", "doubao"],
+  "providers": {
+    "doubao": {"model": "ep-xxxxxxxxxxxxxxxx-xxxxx"},
+    "myapi": {
+      "base_url": "https://example.com/v1",
+      "env_key": "MY_API_KEY",
+      "model": "some-model"
+    }
+  }
+}
+```
+
+With that in place, plain `llm-squad squad "..."` asks your lineup.
+Keys still come from environment variables only; the config never
+holds a key.
 
 ## Tests
 
@@ -67,6 +98,9 @@ python3 -m unittest discover -s tests
 llm-squad 是一个多模型 AI 调度小工具：一条命令把任务派给 Gemini、
 DeepSeek、通义千问、Kimi、智谱 GLM、OpenAI、Grok 等不同模型，
 可以单问、可以让多个模型同时回答对比、可以查支持的余额接口。
+现已支持豆包（火山方舟，`ARK_API_KEY`）；方舟的模型/接入点 ID
+经常变，可用 `--model` 或配置文件 `~/.config/llm-squad/config.json`
+固定下来，配置文件还能设默认阵容和自定义 OpenAI 兼容服务。
 `squad` 是并行问的，还会显示每个模型用了几秒；某一家失败只标
 `[error]`，不影响其他家的回答。限流、服务器错误、网络抖动会自动
 重试（`--retries` 可调），key 填错这类错误直接报错不重试。
