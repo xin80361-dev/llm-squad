@@ -63,13 +63,24 @@ PROVIDERS = {
         env_key="XAI_API_KEY",
         default_model="grok-3-mini",
     ),
+    # Doubao via Volcengine Ark (OpenAI-compatible). Ark model IDs are
+    # versioned and many accounts call an inference-endpoint ID
+    # (ep-...) instead, so override the model with --model or the
+    # config file when the default is not enabled on your account.
+    "doubao": Provider(
+        name="doubao",
+        base_url="https://ark.cn-beijing.volces.com/api/v3",
+        env_key="ARK_API_KEY",
+        default_model="doubao-seed-1-6-251015",
+    ),
 }
 
 
-def get_provider(name):
+def get_provider(name, providers=None):
+    providers = PROVIDERS if providers is None else providers
     try:
-        return PROVIDERS[name.lower()]
+        return providers[name.lower()]
     except KeyError:
         raise ValueError(
-            f"unknown provider {name!r}; choose from {', '.join(sorted(PROVIDERS))}"
+            f"unknown provider {name!r}; choose from {', '.join(sorted(providers))}"
         ) from None
