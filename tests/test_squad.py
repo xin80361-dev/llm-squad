@@ -10,12 +10,13 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from llm_squad import client
+from llm_squad.config import default_providers, load_config, resolve_providers
 from llm_squad.providers import PROVIDERS, get_provider
 
 
 class ProviderTests(unittest.TestCase):
     def test_known_providers(self):
-        for name in ("deepseek", "gemini", "qwen", "kimi", "glm", "openai", "grok"):
+        for name in ("deepseek", "gemini", "qwen", "kimi", "glm", "openai", "grok", "doubao"):
             self.assertIn(name, PROVIDERS)
 
     def test_unknown_provider(self):
@@ -99,7 +100,7 @@ class RetryTests(unittest.TestCase):
 
 class SquadTests(unittest.TestCase):
     def test_parallel_keeps_order_and_isolates_errors(self):
-        def fake_chat(name, prompt, system="", retries=2):
+        def fake_chat(name, prompt, system="", retries=2, providers=None):
             time.sleep(0.05)
             if name == "deepseek":
                 raise client.ProviderError("set DEEPSEEK_API_KEY first")
@@ -114,6 +115,35 @@ class SquadTests(unittest.TestCase):
         self.assertTrue(results[1][1].startswith("[error]"))
         self.assertLess(elapsed, 0.14)  # parallel: ~0.05s, not 0.15s serial
 
+
+
+
+class ConfigTests(unittest.TestCase):
+    def test_model_override_and_custom_provider(self):
+        cfg = {"default_providers": ["Doubao", "myapi"],
+               "providers": {
+                   "doubao": {"model": "ep-123"},
+                   "myapi": {"base_url": "https://example.com/v1/",
+                             "env_key": "MY_API_KEY", "model": "m1"}}}
+        providers = resolve_providers(cfg)
+        self.assertEqual(providers["doubao"].default_model, "ep-123")
+        self.assertEqual(providers["doubao"].env_key, "ARK_API_KEY")
+        self.assertEqual(providers["myapi"].base_url, "https://example.com/v1")
+        self.assertEqual(default_providers(cfg), ["doubao", "myapi"])
+        self.assertEqual(default_providers({}), ["gemini", "deepseek"])
+
+    def test_custom_provider_missing_fields(self):
+        with self.assertRaises(ValueError):
+            resolve_providers({"providers": {"x": {"model": "m"}}})
+
+    def test_missing_config_is_empty_and_bad_json_errors(self):
+        self.assertEqual(load_config("/nonexistent/llm-squad.json"), {})
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            f.write("{not json")
+            path = f.name
+        with self.assertRaises(ValueError):
+            load_config(path)
 
 if __name__ == "__main__":
     unittest.main()
