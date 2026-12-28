@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.0
+
+- Doubao provider via Volcengine Ark (`ARK_API_KEY`,
+  OpenAI-compatible). Ark model / endpoint IDs vary per account, so
+  override with `--model` or the config file.
+- Optional config file (`~/.config/llm-squad/config.json`,
+  `--config PATH`, or `LLM_SQUAD_CONFIG`): default squad lineup,
+  per-provider model overrides, and custom OpenAI-compatible
+  providers. Keys still come from environment variables only.
+  See `examples/config.example.json`.
+
 ## v0.3.0
 
 - `squad` now asks providers in parallel (total time ≈ slowest provider,
