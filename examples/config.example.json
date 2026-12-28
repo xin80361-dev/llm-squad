@@ -1,0 +1,6 @@
+{
+  "default_providers": ["gemini", "deepseek", "doubao"],
+  "providers": {
+    "doubao": {"model": "ep-xxxxxxxxxxxxxxxx-xxxxx"}
+  }
+}
