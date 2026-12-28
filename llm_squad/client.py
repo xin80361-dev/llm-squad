@@ -58,9 +58,9 @@ def _api_key(provider):
     return key
 
 
-def chat(provider_name, prompt, model=None, system="", retries=2):
+def chat(provider_name, prompt, model=None, system="", retries=2, providers=None):
     """Send one prompt to a provider and return the reply text."""
-    provider = get_provider(provider_name)
+    provider = get_provider(provider_name, providers)
     key = _api_key(provider)
     model = model or provider.default_model
     if provider.wire == "gemini":
@@ -88,7 +88,7 @@ def chat(provider_name, prompt, model=None, system="", retries=2):
         raise ProviderError(f"unexpected response: {data}") from None
 
 
-def squad(provider_names, prompt, system="", retries=2, parallel=True):
+def squad(provider_names, prompt, system="", retries=2, parallel=True, providers=None):
     """Ask several providers the same prompt.
 
     Returns a list of ``(name, text, elapsed_seconds)`` in the order the
@@ -102,7 +102,8 @@ def squad(provider_names, prompt, system="", retries=2, parallel=True):
     def ask_one(name):
         start = time.monotonic()
         try:
-            text = chat(name, prompt, system=system, retries=retries)
+            text = chat(name, prompt, system=system, retries=retries,
+                        providers=providers)
         except (ProviderError, ValueError) as e:
             text = f"[error] {e}"
         return name, text, time.monotonic() - start
@@ -113,9 +114,9 @@ def squad(provider_names, prompt, system="", retries=2, parallel=True):
     return [ask_one(name) for name in names]
 
 
-def balance(provider_name):
+def balance(provider_name, providers=None):
     """Return the raw balance payload for providers that expose one."""
-    provider = get_provider(provider_name)
+    provider = get_provider(provider_name, providers)
     if not provider.balance_path:
         raise ProviderError(f"{provider.name} does not expose a balance endpoint")
     key = _api_key(provider)
